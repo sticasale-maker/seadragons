@@ -8498,7 +8498,7 @@ function render(){
       const lat=median(g.map(d=>d[0])),lng=median(g.map(d=>d[1])),rr=Math.min(20,7+Math.sqrt(g.length)*2);
       L.marker([lat,lng],{icon:L.divIcon({className:'',iconSize:[rr*2,rr*2],
         html:`<div class="dot idot" style="width:${rr*2}px;height:${rr*2}px;background:${sx.col};opacity:.45"><span>${g.length>1?g.length:''}</span></div>${labelHtml(indLabel(idx,g),rr*2+2)}`})})
-        .bindPopup(()=>`<div class="pdate">Individual ${IND_NAMES[idx]}</div><div class="prow">Only one site in current filters \u2014 widen filters to see its switches.</div>${datesHtml(indRows(idx))}<button class="popbtn" onclick="focusIndiv(${idx})">Track this individual →</button>`).addTo(lineLayer);
+        .bindPopup(()=>`<div class="pdate">Individual ${IND_NAMES[idx]}</div><div class="prow">Only one site in current filters \u2014 widen filters to see its switches.</div>${datesHtml(indRows(idx))}<button class="popbtn" onclick="focusIndiv(${idx})">Isolate this individual →</button>`).addTo(lineLayer);
     }
   } else if(F.mode==='individuals'&&F.focus==null){
     // Animals whose sightings all sit on one shared (site-assigned) point land on the same spot.
@@ -8539,7 +8539,7 @@ function render(){
         ${siteLine}
         ${fy?`<div class="prow">Years · <b>${fy}${ly&&ly!==fy?'–'+ly:''}</b></div>`:''}
         ${datesHtml(indRows(idx))}
-        <button class="popbtn" onclick="focusIndiv(${idx})">Track this individual →</button>
+        <button class="popbtn" onclick="focusIndiv(${idx})">Isolate this individual →</button>
         <a href="${url}" target="_blank" rel="noopener">View latest record →</a>`;
       const r=rOf(g);
       const m=L.marker([lat,lng],{icon:L.divIcon({className:'',iconSize:[r*2,r*2],iconAnchor:[r-dx,r-dy],popupAnchor:[dx,dy-r],
@@ -8588,7 +8588,7 @@ function render(){
       let html=`<div class="pdate">${dt}</div><div class="prow">Sex · <b>${sx.name}</b></div>
         <div class="prow">Depth · <b>${dep}</b></div><div class="prow">Site · <b>${SITES[d[6]]}</b></div>`;
       if(d[8]>=0)html+=`<div class="prow">Individual · <b>${IND_NAMES[d[8]]}</b>, seen <b>${n}×</b></div>
-        <button class="popbtn" onclick="focusIndiv(${d[8]})">Track this individual →</button>`;
+        <button class="popbtn" onclick="focusIndiv(${d[8]})">Isolate this individual →</button>`;
       const ex=EXTRA_BY_UUID[d[7]];
       if(ex){
         if(ex[3])html+=`<div class="prow">Life stage · <b>${ex[3]}</b></div>`;
@@ -8672,7 +8672,7 @@ function drawSwitcher(idx,g,sx){
         <div class="prow"><b>${s.n}×</b> seen here${s.fy<9999?` · from <b>${s.fy}</b>`:''}</div>
         <div class="prow">Path: ${seq}</div>
         ${datesHtml(bySite[s.site])}
-        <button class="popbtn" onclick="focusIndiv(${idx})">Track this individual →</button>`)
+        <button class="popbtn" onclick="focusIndiv(${idx})">Isolate this individual →</button>`)
       .addTo(lineLayer);});
 }
 window.focusIndiv=function(i){F.focus=i;map.closePopup();
