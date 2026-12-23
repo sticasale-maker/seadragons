@@ -8469,15 +8469,15 @@ function indLabel(idx,g){if(!F.label.size)return '';
 function labelHtml(txt,offset){return txt?`<div class="ptlabel" style="left:${offset}px">${txt}</div>`:'';}
 
 // Sighting dates for an individual's popup, newest first; each date opens its record.
-// The data holds year and month only. Sightings outside the current filters are dimmed.
+// Sightings outside the current filters are dimmed; `cur` is the sighting the popup belongs to, if any.
 const byNewest=(a,b)=>dateKey(b)-dateKey(a);
-function datesHtml(rows){
+function datesHtml(rows,cur){
   const multiSite=new Set(rows.map(d=>d[6])).size>1;let anyOut=false;
   const list=rows.slice().sort(byNewest).map(d=>{
     const dt=dateStr(d,'Date unknown');
     const dep=d[2]?` · ${Math.abs(d[2]).toFixed(0)} m`:'';
     const out=!passes(d);anyOut=anyOut||out;
-    return `<div class="prow${out?' out':''}"><a href="${WB_ENC(d[7])}" target="_blank" rel="noopener">${dt}</a>${dep}${multiSite?' · '+SITES[d[6]]:''}</div>`;}).join('');
+    return `<div class="prow${out?' out':''}"><a href="${WB_ENC(d[7])}" target="_blank" rel="noopener">${dt}</a>${dep}${multiSite?' · '+SITES[d[6]]:''}${d===cur&&rows.length>1?' · <b>this one</b>':''}</div>`;}).join('');
   return `<div class="prow">Sightings${anyOut?' (faded = outside current filters)':''}</div><div class="sdates">${list}</div>`;
 }
 const indRows=idx=>ROWS.filter(d=>d[8]===idx);
@@ -8592,8 +8592,10 @@ function render(){
       const url=`https://wildbook.seadragonsearch.org/encounters/encounter.jsp?number=${d[7]}`;
       let html=`<div class="pdate"${d[11]?` title="${EST_DAY}"`:''}>${dt}</div><div class="prow">Sex · <b>${sx.name}</b></div>
         <div class="prow">Depth · <b>${dep}</b></div><div class="prow">Site · <b>${SITES[d[6]]}</b></div>`;
-      if(d[8]>=0)html+=`<div class="prow">Individual · <b>${IND_NAMES[d[8]]}</b>, seen <b>${n}×</b></div>
-        <button class="popbtn" onclick="focusIndiv(${d[8]})">Isolate this individual →</button>`;
+      if(d[8]>=0)html+=`<div class="prow">Individual · <b>${IND_NAMES[d[8]]}</b>, seen <b>${n}×</b></div>`;
+      const head=html;   // the animal's dates go here, built only when the popup opens
+      html='';
+      if(d[8]>=0)html+=`<button class="popbtn" onclick="focusIndiv(${d[8]})">Isolate this individual →</button>`;
       const ex=EXTRA_BY_UUID[d[7]];
       if(ex){
         if(ex[3])html+=`<div class="prow">Life stage · <b>${ex[3]}</b></div>`;
@@ -8602,7 +8604,7 @@ function render(){
         if(ex[2])html+=`<div class="prow">Status · <b>${ex[2]}</b></div>`;
       }
       html+=`<a href="${url}" target="_blank" rel="noopener">View Wildbook record →</a>`;
-      m.bindPopup(html);ms.push(m);
+      m.bindPopup(()=>head+(d[8]>=0?datesHtml(indRows(d[8]),d):'')+html);ms.push(m);
     }
   }
   if(F.noCluster)ms.forEach(m=>plainLayer.addLayer(m));else cluster.addLayers(ms);
