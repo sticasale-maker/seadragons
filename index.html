@@ -134,6 +134,10 @@ header .count .sep{color:var(--faint);margin:0 8px;font-family:'Inter'}
 .leaflet-popup-content .prow{color:var(--muted)}
 .leaflet-popup-content .prow b{color:var(--ink);font-weight:500}
 .leaflet-popup-content a{color:var(--teal);text-decoration:none;font-size:12px;display:inline-block;margin-top:7px;border-bottom:1px solid var(--line)}
+.sdates{max-height:132px;overflow-y:auto;margin-top:2px;padding-right:4px}
+.sdates .prow{font-variant-numeric:tabular-nums}
+.sdates .prow.out{opacity:.45}
+.leaflet-popup-content .sdates a{margin-top:0;font-size:13px}
 .popbtn{margin-top:9px;background:var(--teal);color:var(--abyss);border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;width:100%}
 .leaflet-control-attribution{background:rgba(6,20,29,.7)!important;color:var(--faint)!important}
 .leaflet-control-attribution a{color:var(--muted)!important}
@@ -8449,6 +8453,20 @@ function indLabel(idx,g){if(!F.label.size)return '';
   return LABEL_ORDER.filter(k=>F.label.has(k)).map(k=>indField(idx,g,k)).filter(Boolean).join(' \u00b7 ');}
 function labelHtml(txt,offset){return txt?`<div class="ptlabel" style="left:${offset}px">${txt}</div>`:'';}
 
+// Sighting dates for an individual's popup, newest first; each date opens its record.
+// The data holds year and month only. Sightings outside the current filters are dimmed.
+const byNewest=(a,b)=>((b[3]||0)*13+(b[4]||0))-((a[3]||0)*13+(a[4]||0));
+function datesHtml(rows){
+  const multiSite=new Set(rows.map(d=>d[6])).size>1;let anyOut=false;
+  const list=rows.slice().sort(byNewest).map(d=>{
+    const dt=d[3]?`${d[3]}${d[4]?'-'+String(d[4]).padStart(2,'0'):''}`:'Date unknown';
+    const dep=d[2]?` · ${Math.abs(d[2]).toFixed(0)} m`:'';
+    const out=!passes(d);anyOut=anyOut||out;
+    return `<div class="prow${out?' out':''}"><a href="${WB_ENC(d[7])}" target="_blank" rel="noopener">${dt}</a>${dep}${multiSite?' · '+SITES[d[6]]:''}</div>`;}).join('');
+  return `<div class="prow">Sightings${anyOut?' (faded = outside current filters)':''}</div><div class="sdates">${list}</div>`;
+}
+const indRows=idx=>ROWS.filter(d=>d[8]===idx);
+
 function render(){
   _mb=F.mapArea?map.getBounds():null;
   cluster.clearLayers();plainLayer.clearLayers();lineLayer.clearLayers();viewRows=[];const inds=new Set();
@@ -8470,7 +8488,7 @@ function render(){
       const lat=median(g.map(d=>d[0])),lng=median(g.map(d=>d[1])),rr=Math.min(20,7+Math.sqrt(g.length)*2);
       L.marker([lat,lng],{icon:L.divIcon({className:'',iconSize:[rr*2,rr*2],
         html:`<div class="dot idot" style="width:${rr*2}px;height:${rr*2}px;background:${sx.col};opacity:.45"><span>${g.length>1?g.length:''}</span></div>${labelHtml(indLabel(idx,g),rr*2+2)}`})})
-        .bindPopup(`<div class="pdate">Individual ${IND_NAMES[idx]}</div><div class="prow">Only one site in current filters \u2014 widen filters to see its switches.</div><button class="popbtn" onclick="focusIndiv(${idx})">Track this individual →</button>`).addTo(lineLayer);
+        .bindPopup(()=>`<div class="pdate">Individual ${IND_NAMES[idx]}</div><div class="prow">Only one site in current filters \u2014 widen filters to see its switches.</div>${datesHtml(indRows(idx))}<button class="popbtn" onclick="focusIndiv(${idx})">Track this individual →</button>`).addTo(lineLayer);
     }
   } else if(F.mode==='individuals'&&F.focus==null){
     // Animals whose sightings all sit on one shared (site-assigned) point land on the same spot.
@@ -8502,14 +8520,15 @@ function render(){
       const siteLine=nSites>1
         ?`<div class="prow">Sites · <b>${siteEntries.map(([i,c])=>`${SITES[+i]} (${c})`).join(', ')}</b></div>`
         :`<div class="prow">Main site · <b>${mainSite}</b></div>`;
-      const recent=g.reduce((a,d)=>(!a||(d[3]||0)>=(a[3]||0))?d:a,null);
+      const recent=g.slice().sort(byNewest)[0];
       const url=`https://wildbook.seadragonsearch.org/encounters/encounter.jsp?number=${recent[7]}`;
       const inView=g.length!==COUNTS[idx]?` (<b>${g.length}</b> in view)`:'';
-      const popup=`<div class="pdate">Individual ${IND_NAMES[idx]}</div>
+      const popup=()=>`<div class="pdate">Individual ${IND_NAMES[idx]}</div>
         <div class="prow">Seen <b>${COUNTS[idx]}×</b> total${inView}</div>
         <div class="prow">Sex · <b>${sx.name}</b></div>
         ${siteLine}
         ${fy?`<div class="prow">Years · <b>${fy}${ly&&ly!==fy?'–'+ly:''}</b></div>`:''}
+        ${datesHtml(indRows(idx))}
         <button class="popbtn" onclick="focusIndiv(${idx})">Track this individual →</button>
         <a href="${url}" target="_blank" rel="noopener">View latest record →</a>`;
       const r=rOf(g);
@@ -8639,9 +8658,10 @@ function drawSwitcher(idx,g,sx){
     const tag=i===0?' first':(i===stops.length-1?' latest':'');
     L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',iconSize:[rr*2,rr*2],
       html:`<div class="dot idot" style="width:${rr*2}px;height:${rr*2}px;background:${sx.col}"><span>${s.n>1?s.n:''}</span></div>${labelHtml(indLabel(idx,g),rr*2+2)}`})})
-      .bindPopup(`<div class="pdate">${IND_NAMES[idx]} · ${SITES[s.site]}${tag}</div>
+      .bindPopup(()=>`<div class="pdate">${IND_NAMES[idx]} · ${SITES[s.site]}${tag}</div>
         <div class="prow"><b>${s.n}×</b> seen here${s.fy<9999?` · from <b>${s.fy}</b>`:''}</div>
         <div class="prow">Path: ${seq}</div>
+        ${datesHtml(bySite[s.site])}
         <button class="popbtn" onclick="focusIndiv(${idx})">Track this individual →</button>`)
       .addTo(lineLayer);});
 }
