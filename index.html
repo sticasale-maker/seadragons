@@ -8831,7 +8831,7 @@ buildChecks('workGroup',VOC_WORK.map((s,i)=>({k:i,name:s,count:extraCount(4,i)})
 (function(){const inp=document.getElementById('personSearch');if(inp){let t=null;
   inp.oninput=e=>{clearTimeout(t);t=setTimeout(()=>{F.person=e.target.value.trim();render();},250);};}})();
 // Position source facet: 0 = coordinates entered on Seadragon Search, 1 = stand-in site point
-buildChecks('posGroup',[{k:0,name:'Entered on Seadragon Search',count:ROWS.length-STAND_IN.size},{k:1,name:'Stand-in site point',count:STAND_IN.size}],F.pos);
+buildChecks('posGroup',[{k:0,name:'Entered on Seadragon Search',count:ROWS.length-STAND_IN.size},{k:1,name:'Stand-in point (no public GPS)',count:STAND_IN.size}],F.pos);
 (function(){const g=document.getElementById('siteGroup');
   function setAll(on){g.querySelectorAll('input[type=checkbox]').forEach(cb=>{cb.checked=on;});
     F.site.clear(); if(on)SITES.forEach((s,i)=>F.site.add(i)); render();}
